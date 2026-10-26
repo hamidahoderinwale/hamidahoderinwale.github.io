@@ -11,7 +11,8 @@
    4. Portrait: the reveal alternates between photos on each hover; tap
       toggles it on touch screens, where there is no hover.
    5. Mail: the address is stored reversed and assembled here.
-   6. Game of Life drawn behind the page on wide screens. */
+   6. Game of Life drawn behind the page on wide screens, mounting and
+      unmounting as the window crosses 992px. */
 (function () {
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var alphabet = 'abcdefghijklmnopqrstuvwxyz';
@@ -228,17 +229,16 @@
      of the frame, light blue at low alpha. Calm by design: the rules tick
      slowly and each cell's brightness eases in and out; nothing re-seeds the
      board, so an untouched page settles and fades; moving the pointer over
-     the frame drops a few cells in its wake. Wide screens only, a still faint
-     frame under reduced motion, paused while the tab is hidden. */
+     the frame drops a few cells in its wake. Wide screens only: the canvas
+     mounts once the viewport is 992px or wider, whenever that happens, and
+     unmounts when it narrows again, so a window that opens narrow and is
+     widened later still gets the board. A still faint frame under reduced
+     motion, paused while the tab is hidden. */
   (function life() {
-    if (window.innerWidth < 992) return;
-    var canvas = document.createElement('canvas');
-    canvas.className = 'life';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-    var ctx = canvas.getContext('2d');
-    var CELL = 14, GAP = 2;
-    var W, H, dpr, cols, rows, grid, next, bright;
+    var MIN = 992, CELL = 14, GAP = 2;
+    var canvas = null, ctx, W, H, dpr, cols, rows, grid, next, bright;
+    var last = 0, running = false, raf = 0;
+    function wide() { return window.innerWidth >= MIN; }
     function rgb() { return isDark() ? '122, 162, 255' : '37, 99, 235'; }
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -274,24 +274,47 @@
         ctx.fillRect(x * CELL, y * CELL, s, s);
       }
     }
-    size();
-    if (reduced) { for (var k = 0; k < bright.length; k++) bright[k] = grid[k]; draw(); return; }
-    var last = 0, running = false, raf = 0;
+    /* Under reduced motion the board is drawn once, fully lit, and left. */
+    function still() { for (var k = 0; k < bright.length; k++) bright[k] = grid[k]; draw(); }
     function frame(t) {
       if (!running) return;
       if (t - last > 600) { last = t; step(); }
       draw();
       raf = requestAnimationFrame(frame);
     }
-    function start() { if (running) return; running = true; raf = requestAnimationFrame(frame); }
+    function start() { if (running || reduced) return; running = true; raf = requestAnimationFrame(frame); }
     function stop() { running = false; cancelAnimationFrame(raf); }
-    start();
-    document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+    function mount() {
+      canvas = document.createElement('canvas');
+      canvas.className = 'life';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(canvas);
+      ctx = canvas.getContext('2d');
+      size();
+      reduced ? still() : start();
+    }
+    function unmount() {
+      stop();
+      canvas.parentNode.removeChild(canvas);
+      canvas = null;
+    }
+    /* Reconcile the canvas with the viewport: mount when wide, unmount when
+       narrow, re-seed at the new size otherwise. Runs at load and after
+       each resize, so the decision is never frozen at load. */
+    function fit() {
+      if (!wide()) { if (canvas) unmount(); return; }
+      if (!canvas) { mount(); return; }
+      size();
+      if (reduced) still();
+    }
+    fit();
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fit, 200); });
+    document.addEventListener('visibilitychange', function () { if (canvas) document.hidden ? stop() : start(); });
     /* Pointer seeds a few cells along its path. */
     var px = -1, py = -1;
     window.addEventListener('pointermove', function (e) {
+      if (!canvas || reduced) return;
       if (px >= 0 && Math.hypot(e.clientX - px, e.clientY - py) < 24) return;
       px = e.clientX; py = e.clientY;
       var gx = Math.floor(e.clientX / CELL), gy = Math.floor(e.clientY / CELL);
@@ -300,7 +323,7 @@
         grid[yy * cols + xx] = 1;
       }
     }, { passive: true });
-    document.addEventListener('themechange', draw);
+    document.addEventListener('themechange', function () { if (canvas) draw(); });
   })();
 
   /* 5. Mail: the address is stored reversed in data-m and assembled here, so it
