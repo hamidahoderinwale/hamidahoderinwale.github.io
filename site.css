@@ -229,7 +229,7 @@ a:focus-visible {
 /* Rail. Each link shows its logo and name, stacked beside the card on wide
    screens and laid in a row under the nav on narrow ones. Hovering or
    focusing encrypts it: the logo gives way to its Yarndings glyph and the
-   name to its cipher. procgrep and Curius have no logo and keep the glyph. */
+   name to its cipher. procgrep has no logo and keeps the glyph. */
 .rail {
     position: fixed;
     top: calc(clamp(10px, 5vh, 56px) + clamp(20px, 4vw, 40px));

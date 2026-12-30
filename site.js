@@ -201,15 +201,26 @@
       if (cover.complete && cover.naturalWidth === 0) dropCover();
       cover.addEventListener('error', dropCover);
     }
-    /* Reveal photos alternate: each hover, focus or tap advances to the next. */
+    /* Reveal photos come up in a random order: each hover, focus or tap
+       draws the next from a shuffled bag, so every photo shows once before
+       any repeats and the same one never shows twice in a row. */
     var faces = portrait.querySelectorAll('.portrait-face');
-    var face = 0;
+    var face = -1, bag = [];
+    function draw() {
+      if (!bag.length) {
+        for (var i = 0; i < faces.length; i++) bag.push(i);
+        for (var j = bag.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), tmp = bag[j]; bag[j] = bag[k]; bag[k] = tmp; }
+        if (bag.length > 1 && bag[bag.length - 1] === face) { bag[bag.length - 1] = bag[0]; bag[0] = face; }
+      }
+      return bag.pop();
+    }
     function advance() {
-      if (faces.length < 2) return;
-      faces[face].classList.remove('is-current');
-      face = (face + 1) % faces.length;
+      if (!faces.length) return;
+      Array.prototype.forEach.call(faces, function (f) { f.classList.remove('is-current'); });
+      face = draw();
       faces[face].classList.add('is-current');
     }
+    advance();
     portrait.addEventListener('mouseleave', advance);
     portrait.addEventListener('blur', advance);
     portrait.addEventListener('click', function () {
