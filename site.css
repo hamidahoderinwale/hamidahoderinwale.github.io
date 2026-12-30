@@ -2,8 +2,18 @@
    Base type is 17px with a 1.55 line height and a 66-character measure,
    inside the comfortable range for body copy. Everything scales from rem
    so a reader's browser zoom and minimum-font-size settings apply. */
+/* Overused Grotesk by RandomMaerks, SIL OFL 1.1 (fonts/OFL.txt). One variable
+   file, upright only, weight 200 to 900. */
+@font-face {
+    font-family: 'Overused Grotesk';
+    src: url('fonts/OverusedGrotesk-VF.woff2') format('woff2');
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
-    --font-sans: 'Instrument Sans', 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
+    --font-sans: 'Overused Grotesk', 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
     --font-cipher: 'Yarndings 12', var(--font-sans);
     --ink: #1c1c1e;         /* near-black; no pure black anywhere */
     --paper: #F6F5F4;
