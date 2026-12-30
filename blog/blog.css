@@ -1,10 +1,6 @@
 /* Blog pages. Loaded after site.css on every page that uses it, so this
-   file only holds what differs from the site defaults: a narrower card,
-   heading sizes and list spacing. */
-:root {
-  --card: min(62ch, 100vw - 20px);
-}
-
+   file only holds what differs from the site defaults: heading sizes and
+   list spacing. The card is the same width on every page (site.css). */
 h1, h2, h3, h4 {
   line-height: 1.25;
   margin: 1.4em 0 0.5em;

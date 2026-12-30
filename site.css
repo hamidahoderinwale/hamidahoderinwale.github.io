@@ -6,7 +6,7 @@
    file, upright only, weight 200 to 900. */
 @font-face {
     font-family: 'Overused Grotesk';
-    src: url('fonts/OverusedGrotesk-VF.ttf') format('truetype');
+    src: url('fonts/OverusedGrotesk-VF.woff2') format('woff2');
     font-weight: 200 900;
     font-style: normal;
     font-display: swap;
@@ -23,7 +23,7 @@
     --accent: #2563eb;      /* selection, progress, name; paper on it is 5.1:1 */
     --on-accent: #f6f5f4;   /* paper, not pure white */
     --muted: #6b6c75;       /* 5.0:1 on paper */
-    --card: min(76ch, 100vw - 20px);   /* card width; blog.css narrows it */
+    --card: min(76ch, 100vw - 20px);   /* card width, the same on every page */
     color-scheme: light;
 }
 
