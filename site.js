@@ -1,13 +1,11 @@
 /* hamidah.me — small behaviours, no dependencies.
    0. Colour scheme toggle in the nav; light is the default, dark only by choice.
-   1. Reading progress: a bar at the top of the viewport scaled to how far
-      the reader has scrolled (same idea as the procgrep page).
    2. Decrypt: an element marked .decrypt starts as yarn glyphs (Yarndings 12
       maps each Latin letter to a glyph), shuffles, then settles left to
       right into its text in the site's sans. Used on the name in the
       welcome line and on the rail labels when hovered.
-   3. Rail: the icon links beside the card carry a label whose first two
-      letters are plain and the rest encrypted; hover or focus decrypts it.
+   3. Rail: the logo links beside the card carry a plain label; hover or
+      focus encrypts it letter by letter, and leaving restores it.
    4. Portrait: the reveal alternates between photos on each hover; tap
       toggles it on touch screens, where there is no hover.
    5. Mail: the address is stored reversed and assembled here.
@@ -63,26 +61,6 @@
     });
   }
 
-  /* 1. Progress bar */
-  var bar = document.createElement('div');
-  bar.className = 'progress';
-  bar.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(bar);
-  var ticking = false;
-  function paint() {
-    var doc = document.documentElement;
-    var max = doc.scrollHeight - doc.clientHeight;
-    var f = max > 0 ? Math.min(1, Math.max(0, (window.scrollY || doc.scrollTop) / max)) : 0;
-    bar.style.transform = 'scaleX(' + f + ')';
-    ticking = false;
-  }
-  function onScroll() {
-    if (!ticking) { ticking = true; requestAnimationFrame(paint); }
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  paint();
-
   /* 2. Decrypt. `keep` leading letters stay plain throughout. Returns a
      cancel function. */
   function decrypt(el, text, opts) {
@@ -130,17 +108,32 @@
     return function () { cancelled = true; cancelAnimationFrame(raf); };
   }
 
-  /* Rest state for a label: the first `keep` letters plain, the rest set in
-     Yarndings, which turns the word's own letters into its cipher. */
-  function encrypted(el, text, keep) {
+  /* Rest state for a label: every letter plain. Letters past `keep` are
+     marked .tail, which the narrow layout hides. */
+  function plain(el, text, keep) {
     el.textContent = '';
     for (var i = 0; i < text.length; i++) {
       var s = document.createElement('span');
       s.setAttribute('aria-hidden', 'true');
-      s.className = i < keep ? 'plain still' : 'cipher';
+      s.className = i < keep ? 'plain still' : 'plain still tail';
       s.textContent = text[i];
       el.appendChild(s);
     }
+  }
+
+  /* The reverse of decrypt: letters switch to Yarndings one at a time, left
+     to right, each landing on the word's own letter, which that font draws
+     as its cipher. Returns a cancel function. */
+  function encrypt(el, step) {
+    var spans = el.children, i = 0, timer = 0;
+    function next() {
+      if (i >= spans.length) return;
+      spans[i].className = i < 2 ? 'cipher' : 'cipher tail';
+      i++;
+      if (reduced) next(); else timer = setTimeout(next, step);
+    }
+    next();
+    return function () { clearTimeout(timer); };
   }
 
   var nameEl = document.querySelector('.decrypt');
@@ -150,20 +143,20 @@
     decrypt(nameEl, name);
   }
 
-  /* 3. Rail labels: partly readable at rest, fully decrypted on hover or focus. */
+  /* 3. Rail labels: readable at rest, encrypted on hover or focus. */
   Array.prototype.forEach.call(document.querySelectorAll('.rail a'), function (a) {
     var label = a.querySelector('.label');
     var text = a.getAttribute('data-label');
     if (!label || !text) return;
     var keep = 2;
     var cancel = null;
-    encrypted(label, text, keep);
-    function show() { if (cancel) cancel(); cancel = decrypt(label, text, { keep: keep, scramble: 150, step: 60 }); }
-    function hide() { if (cancel) cancel(); cancel = null; encrypted(label, text, keep); }
-    a.addEventListener('mouseenter', show);
-    a.addEventListener('focus', show);
-    a.addEventListener('mouseleave', hide);
-    a.addEventListener('blur', hide);
+    plain(label, text, keep);
+    function hide() { if (cancel) cancel(); plain(label, text, keep); cancel = encrypt(label, 45); }
+    function show() { if (cancel) cancel(); cancel = null; plain(label, text, keep); }
+    a.addEventListener('mouseenter', hide);
+    a.addEventListener('focus', hide);
+    a.addEventListener('mouseleave', show);
+    a.addEventListener('blur', show);
   });
 
   /* 3b. Blog index timeline: mark the year in view, decrypt each year label
